@@ -38,7 +38,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "tarandaly-data-api": "./dist/cli.js"
+    "tarandaly-data-api": "dist/cli.js"
   },
   "files": [
     "dist",
