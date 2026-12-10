@@ -1,7 +1,7 @@
 import type { Knex } from 'knex';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { DataApi } from '../src/index.js';
-import { call, freshDatabase, setup } from './support.js';
+import { call, freshDatabase, setup, variant } from './support.js';
 
 let knex: Knex;
 let api: DataApi;
@@ -17,7 +17,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  await knex.destroy();
+  await knex?.destroy();
 });
 
 const batch = (body: unknown) => call(api, 'POST', '/v1/batch', { token, body });
@@ -117,14 +117,10 @@ describe('batch', () => {
   });
 
   it('can be turned off', async () => {
-    const off = await setup({ batch: false });
-    try {
-      const discovery = await call(off.api, 'GET', '/v1', { token: off.token });
-      expect((discovery.json.capabilities as { batch: unknown }).batch).toBeNull();
-      const answer = await call(off.api, 'POST', '/v1/batch', { token: off.token, body: { operations: [] } });
-      expect(answer.status).toBe(404);
-    } finally {
-      await off.knex.destroy();
-    }
+    const off = await variant(knex, { batch: false });
+    const discovery = await call(off.api, 'GET', '/v1', { token: off.token });
+    expect((discovery.json.capabilities as { batch: unknown }).batch).toBeNull();
+    const answer = await call(off.api, 'POST', '/v1/batch', { token: off.token, body: { operations: [] } });
+    expect(answer.status).toBe(404);
   });
 });

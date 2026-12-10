@@ -1,7 +1,7 @@
 import type { Knex } from 'knex';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { DataApi } from '../src/index.js';
-import { call, freshDatabase, setup } from './support.js';
+import { call, freshDatabase, setup, variant } from './support.js';
 
 let knex: Knex;
 let api: DataApi;
@@ -17,7 +17,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  await knex.destroy();
+  await knex?.destroy();
 });
 
 const feed = (query = '', as = token, headers: Record<string, string> = {}) =>
@@ -136,30 +136,26 @@ describe('change feed', () => {
   });
 
   it('does not hand out a position past a young gap', async () => {
-    const waiting = await setup({ changes: { gapSeconds: 5 } });
-    try {
-      const table = waiting.api.settings.tables.changes;
-      const now = Date.now();
-      const row = (key: string) => ({ table_name: 'countries', record_key: key, op: 'upsert', created_at: now });
-      await waiting.knex(table).insert(row('1'));
-      await waiting.knex(table).insert(row('2'));
-      await waiting.knex(table).insert(row('3'));
-      await waiting
-        .knex(table)
-        .where('id', 1)
-        .update({ created_at: now - 60_000 });
-      // Id 2 is still being written by another request (it is not visible yet); id 3 committed first.
-      await waiting.knex(table).where('id', 2).delete();
-      const start = await call(waiting.api, 'GET', '/v1/changes', { token: waiting.token });
-      expect(start.json.next_cursor).toBe('1');
-      await waiting
-        .knex(table)
-        .where('id', 3)
-        .update({ created_at: now - 60_000 });
-      const later = await call(waiting.api, 'GET', '/v1/changes', { token: waiting.token });
-      expect(later.json.next_cursor).toBe('3');
-    } finally {
-      await waiting.knex.destroy();
-    }
+    const waiting = await variant(knex, { changes: { gapSeconds: 5 } });
+    const table = waiting.api.settings.tables.changes;
+    const now = Date.now();
+    const row = (key: string) => ({ table_name: 'countries', record_key: key, op: 'upsert', created_at: now });
+    await waiting.knex(table).insert(row('1'));
+    await waiting.knex(table).insert(row('2'));
+    await waiting.knex(table).insert(row('3'));
+    await waiting
+      .knex(table)
+      .where('id', 1)
+      .update({ created_at: now - 60_000 });
+    // Id 2 is still being written by another request (it is not visible yet); id 3 committed first.
+    await waiting.knex(table).where('id', 2).delete();
+    const start = await call(waiting.api, 'GET', '/v1/changes', { token: waiting.token });
+    expect(start.json.next_cursor).toBe('1');
+    await waiting
+      .knex(table)
+      .where('id', 3)
+      .update({ created_at: now - 60_000 });
+    const later = await call(waiting.api, 'GET', '/v1/changes', { token: waiting.token });
+    expect(later.json.next_cursor).toBe('3');
   });
 });

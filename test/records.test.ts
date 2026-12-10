@@ -1,7 +1,7 @@
 import type { Knex } from 'knex';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { DataApi } from '../src/index.js';
-import { call, freshDatabase, setup } from './support.js';
+import { call, freshDatabase, setup, variant } from './support.js';
 
 let knex: Knex;
 let api: DataApi;
@@ -17,7 +17,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  await knex.destroy();
+  await knex?.destroy();
 });
 
 const create = (table: string, data: Record<string, unknown>, headers: Record<string, string> = {}) =>
@@ -260,16 +260,12 @@ describe('create', () => {
   });
 
   it('uses messages given in the options', async () => {
-    const translated = await setup({ messages: { required: 'حقل {attribute} مطلوب.' } });
-    try {
-      const answer = await call(translated.api, 'POST', '/v1/tables/customers/records', {
-        token: translated.token,
-        body: { data: {} },
-      });
-      expect(answer.json.errors).toEqual({ name: ['حقل name مطلوب.'] });
-    } finally {
-      await translated.knex.destroy();
-    }
+    const translated = await variant(knex, { messages: { required: 'حقل {attribute} مطلوب.' } });
+    const answer = await call(translated.api, 'POST', '/v1/tables/customers/records', {
+      token: translated.token,
+      body: { data: {} },
+    });
+    expect(answer.json.errors).toEqual({ name: ['حقل name مطلوب.'] });
   });
 
   it('refuses bodies that are not JSON objects', async () => {
@@ -378,18 +374,14 @@ describe('update and delete', () => {
   });
 
   it('can require If-Match', async () => {
-    const strict = await setup({ requireIfMatch: true });
-    try {
-      await call(strict.api, 'POST', '/v1/tables/customers/records', {
-        token: strict.token,
-        body: { data: { name: 'A' } },
-      });
-      const answer = await call(strict.api, 'DELETE', '/v1/tables/customers/records/1', { token: strict.token });
-      expect(answer.status).toBe(428);
-      expect(answer.json.code).toBe('precondition_required');
-    } finally {
-      await strict.knex.destroy();
-    }
+    const strict = await variant(knex, { requireIfMatch: true });
+    await call(strict.api, 'POST', '/v1/tables/customers/records', {
+      token: strict.token,
+      body: { data: { name: 'A' } },
+    });
+    const answer = await call(strict.api, 'DELETE', '/v1/tables/customers/records/1', { token: strict.token });
+    expect(answer.status).toBe(428);
+    expect(answer.json.code).toBe('precondition_required');
   });
 
   it('deletes records, unless the rules of the resource refuse it', async () => {

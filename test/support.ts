@@ -275,6 +275,17 @@ export async function call(api: DataApi, method: string, url: string, options: C
 }
 
 /** A database and API ready for a test file, with one token that may do everything. */
+/**
+ * Another API with other options over the same database and connection: the tables, and the token
+ * of the test file, are kept. On a database server, the test files of a run share one database, so
+ * a second setup() would reset the tables under the first API.
+ */
+export async function variant(knex: Knex, options: Partial<DataApiOptions>) {
+  const api = makeApi(knex, options);
+  const { plain: token } = await api.tokens.create('Test computer', ['*']);
+  return { knex, api, token };
+}
+
 export async function setup(options: Partial<DataApiOptions> = {}) {
   const knex = makeKnex();
   const api = makeApi(knex, options);

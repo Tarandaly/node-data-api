@@ -13,7 +13,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await knex.destroy();
+  await knex?.destroy();
 });
 
 async function cli(...argv: string[]): Promise<{ code: number; out: string; err: string }> {

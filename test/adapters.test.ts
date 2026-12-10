@@ -5,7 +5,7 @@ import Fastify from 'fastify';
 import type { Knex } from 'knex';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DataApi } from '../src/index.js';
-import { setup } from './support.js';
+import { setup, variant } from './support.js';
 
 let knex: Knex;
 let api: DataApi;
@@ -20,7 +20,7 @@ afterAll(async () => {
   for (const server of servers) {
     server.close();
   }
-  await knex.destroy();
+  await knex?.destroy();
 });
 
 async function listen(server: Server): Promise<string> {
@@ -147,33 +147,29 @@ describe('adapters', () => {
   });
 
   it('trusts forwarded headers only from trusted proxies', async () => {
-    const proxied = await setup({ trustProxy: ['127.0.0.1'] });
-    try {
-      const request = (headers: Record<string, string>) =>
-        proxied.api.fetch(
-          new Request('http://localhost/tarandaly/v1', {
-            headers: { authorization: `Bearer ${proxied.token}`, ...headers },
-          }),
-          { ip: '127.0.0.1' },
-        );
-      // A client far away, through the proxy, over plain HTTP: refused.
-      expect((await request({ 'x-forwarded-for': '203.0.113.9', 'x-forwarded-proto': 'http' })).status).toBe(403);
-      // The proxy ended TLS.
-      const secure = await request({
-        'x-forwarded-for': '203.0.113.9',
-        'x-forwarded-proto': 'https',
-        'x-forwarded-host': 'shop.example.com',
-      });
-      expect(secure.status).toBe(200);
-      const untrusted = await proxied.api.fetch(
-        new Request('http://shop.example.com/tarandaly/v1', {
-          headers: { authorization: `Bearer ${proxied.token}`, 'x-forwarded-proto': 'https' },
+    const proxied = await variant(knex, { trustProxy: ['127.0.0.1'] });
+    const request = (headers: Record<string, string>) =>
+      proxied.api.fetch(
+        new Request('http://localhost/tarandaly/v1', {
+          headers: { authorization: `Bearer ${proxied.token}`, ...headers },
         }),
-        { ip: '198.51.100.7' },
+        { ip: '127.0.0.1' },
       );
-      expect(untrusted.status).toBe(403);
-    } finally {
-      await proxied.knex.destroy();
-    }
+    // A client far away, through the proxy, over plain HTTP: refused.
+    expect((await request({ 'x-forwarded-for': '203.0.113.9', 'x-forwarded-proto': 'http' })).status).toBe(403);
+    // The proxy ended TLS.
+    const secure = await request({
+      'x-forwarded-for': '203.0.113.9',
+      'x-forwarded-proto': 'https',
+      'x-forwarded-host': 'shop.example.com',
+    });
+    expect(secure.status).toBe(200);
+    const untrusted = await proxied.api.fetch(
+      new Request('http://shop.example.com/tarandaly/v1', {
+        headers: { authorization: `Bearer ${proxied.token}`, 'x-forwarded-proto': 'https' },
+      }),
+      { ip: '198.51.100.7' },
+    );
+    expect(untrusted.status).toBe(403);
   });
 });

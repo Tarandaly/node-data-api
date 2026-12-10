@@ -1,7 +1,7 @@
 import type { Knex } from 'knex';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DataApi } from '../src/index.js';
-import { call, setup } from './support.js';
+import { call, setup, variant } from './support.js';
 
 let knex: Knex;
 let api: DataApi;
@@ -12,7 +12,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await knex.destroy();
+  await knex?.destroy();
 });
 
 describe('transport and authentication', () => {
@@ -78,22 +78,18 @@ describe('transport and authentication', () => {
   });
 
   it('limits the rate of requests per token', async () => {
-    const limited = await setup({ rateLimit: { perMinute: 2, unauthenticatedPerMinute: 1 } });
-    try {
-      const first = await call(limited.api, 'GET', '/v1', { token: limited.token });
-      expect(first.headers['X-RateLimit-Limit']).toBe('2');
-      expect(first.headers['X-RateLimit-Remaining']).toBe('1');
-      await call(limited.api, 'GET', '/v1', { token: limited.token });
-      const third = await call(limited.api, 'GET', '/v1', { token: limited.token });
-      expect(third.status).toBe(429);
-      expect(third.json.code).toBe('rate_limited');
-      expect(Number(third.headers['Retry-After'])).toBeGreaterThan(0);
+    const limited = await variant(knex, { rateLimit: { perMinute: 2, unauthenticatedPerMinute: 1 } });
+    const first = await call(limited.api, 'GET', '/v1', { token: limited.token });
+    expect(first.headers['X-RateLimit-Limit']).toBe('2');
+    expect(first.headers['X-RateLimit-Remaining']).toBe('1');
+    await call(limited.api, 'GET', '/v1', { token: limited.token });
+    const third = await call(limited.api, 'GET', '/v1', { token: limited.token });
+    expect(third.status).toBe(429);
+    expect(third.json.code).toBe('rate_limited');
+    expect(Number(third.headers['Retry-After'])).toBeGreaterThan(0);
 
-      expect((await call(limited.api, 'GET', '/v1')).status).toBe(401);
-      expect((await call(limited.api, 'GET', '/v1')).status).toBe(429);
-    } finally {
-      await limited.knex.destroy();
-    }
+    expect((await call(limited.api, 'GET', '/v1')).status).toBe(401);
+    expect((await call(limited.api, 'GET', '/v1')).status).toBe(429);
   });
 });
 
