@@ -1,0 +1,28 @@
+name: Bug report
+description: Something does not work as the documentation says.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please report security problems privately (see SECURITY.md), not here.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Package, Node.js, Knex, framework and database.
+      placeholder: '@tarandaly/data-api 1.0.0, Node.js 24.11, Knex 3.3, Express 5.3, PostgreSQL 17'
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The resource, the request and what you did. A failing test is best.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected and what happened
+    validations:
+      required: true

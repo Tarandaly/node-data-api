@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Protocol (Tarandaly Data API)
+    url: https://github.com/Tarandaly/data-api-spec/issues
+    about: Questions and proposals about the protocol itself.
+  - name: Security problem
+    url: https://github.com/Tarandaly/node-data-api/security/advisories/new
+    about: Report vulnerabilities privately.

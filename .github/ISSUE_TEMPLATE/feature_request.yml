@@ -1,0 +1,11 @@
+name: Feature request
+description: Suggest an improvement of the package.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need?
+      description: The problem first, then the solution you have in mind. Changes to the protocol itself belong in Tarandaly/data-api-spec.
+    validations:
+      required: true
