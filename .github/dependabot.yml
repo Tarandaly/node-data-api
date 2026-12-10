@@ -12,6 +12,11 @@ updates:
       interval: monthly
     commit-message:
       prefix: chore
+    ignore:
+      # The types follow the oldest Node.js the package supports (engines), so that the code never
+      # uses an API that Node.js 22 does not have.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       development:
         dependency-type: development
