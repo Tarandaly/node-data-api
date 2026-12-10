@@ -38,7 +38,13 @@ export function makeKnex(): Knex {
       connection: { server: host, port, user, password, database, options: { trustServerCertificate: true } },
     });
   }
-  return knexFactory({ client, connection: { host, port, user, password, database } });
+  // MySQL 8.4 signs in with caching_sha2_password, which needs the server's public key without TLS:
+  // acceptable for a test database on the same machine or CI network only.
+  const connection: Record<string, unknown> = { host, port, user, password, database };
+  if (client === 'mysql2') {
+    connection.allowPublicKeyRetrieval = true;
+  }
+  return knexFactory({ client, connection: connection as Knex.StaticConnectionConfig });
 }
 
 export const DB_TABLES = ['invoices', 'products', 'customers', 'countries'];
