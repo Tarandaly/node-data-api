@@ -1,0 +1,80 @@
+{
+  "name": "@tarandaly/data-api",
+  "version": "1.0.0",
+  "description": "Serve the Tarandaly Data API from Node.js applications with Knex: publish tables to the Tarandaly desktop app, which reads, changes and syncs them while your server stays the authority.",
+  "keywords": [
+    "tarandaly",
+    "data-api",
+    "knex",
+    "express",
+    "fastify",
+    "hono",
+    "rest",
+    "sync",
+    "offline"
+  ],
+  "homepage": "https://github.com/Tarandaly/node-data-api#readme",
+  "bugs": {
+    "url": "https://github.com/Tarandaly/node-data-api/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tarandaly/node-data-api.git"
+  },
+  "license": "Apache-2.0",
+  "author": "Tarandaly (https://desktop.tarandaly.com)",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./knex-migration": {
+      "types": "./dist/knex-migration.d.ts",
+      "default": "./dist/knex-migration.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "tarandaly-data-api": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "knex": "^3.1.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.18.0",
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0",
+    "fastify": "^5.12.8",
+    "knex": "^3.3.0",
+    "mysql2": "^3.26.6",
+    "pg": "^8.23.1",
+    "tedious": "^20.4.4",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
